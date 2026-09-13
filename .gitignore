@@ -1,0 +1,17 @@
+# Secrets — never commit your real environment file
+.env
+.env.local
+.env.*.local
+
+# Dependencies (none required to run, but ignore if you add any)
+node_modules/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
