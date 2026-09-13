@@ -15,7 +15,7 @@ const JARVIS_CONFIG = {
   // http://localhost:3000 or deploy frontend + backend together.
   // If you host the frontend separately from the backend, set this to
   // the backend's full URL, e.g. "https://api.your-domain.com".
-  apiBase: "http://localhost:3000",
+  apiBase: "",
 
   // How many prior turns to send for conversation context.
   historyWindow: 12,
