@@ -153,8 +153,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`\nJARVIS backend running at http://localhost:${PORT}`);
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`\nJARVIS backend running on port ${PORT}`);
   console.log(`  Gemini configured:     ${Boolean(process.env.GEMINI_API_KEY)}`);
   console.log(`  ElevenLabs configured: ${Boolean(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID)}`);
   console.log(`  n8n configured:        ${Boolean(process.env.N8N_WEBHOOK_URL)}\n`);
