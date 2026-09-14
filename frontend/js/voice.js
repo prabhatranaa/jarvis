@@ -79,24 +79,40 @@
       }
 
       if (mode === "standby") {
-        const probe = `${final} ${interim}`;
-        if (WAKE_PATTERN.test(probe)) {
-          // Wake word heard. If a command trails it in the same
-          // utterance ("Jarvis, explain AI agents"), capture that
-          // immediately; otherwise switch to command mode and wait
-          // for the next utterance.
-          const afterWake = final.replace(WAKE_PATTERN, "").trim();
-          emit("wake");
-          if (afterWake) {
-            emit("result", { interim: "", final: afterWake, isFinal: true });
-          } else {
-            mode = "command";
-            emit("result", { interim: "Listening…", final: "", isFinal: false });
-          }
-        }
-        return;
-      }
+  const probe = `${final} ${interim}`;
 
+  if (WAKE_PATTERN.test(probe)) {
+    // Immediately stop JARVIS speech when the wake word is detected.
+    if (window.JarvisTts && window.JarvisTts.speaking) {
+      window.JarvisTts.stop();
+    }
+
+    // Wake word heard. If a command trails it in the same
+    // utterance ("Jarvis, explain AI agents"), capture that
+    // immediately; otherwise switch to command mode and wait
+    // for the next utterance.
+    const afterWake = final.replace(WAKE_PATTERN, "").trim();
+
+    emit("wake");
+
+    if (afterWake) {
+      emit("result", {
+        interim: "",
+        final: afterWake,
+        isFinal: true
+      });
+    } else {
+      mode = "command";
+      emit("result", {
+        interim: "Listening…",
+        final: "",
+        isFinal: false
+      });
+    }
+  }
+
+  return;
+}
       // command mode (post-wake capture or manual push-to-talk)
       const shown = final || interim;
       emit("result", { interim: shown, final, isFinal: !!final.trim() });
