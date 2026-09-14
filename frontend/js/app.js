@@ -257,10 +257,15 @@
     });
 
     window.JarvisVoice.on("wake", () => {
-      setState(STATES.LISTENING);
-      els.waveform.classList.add("is-active");
-      setTranscript("Yes?", true);
-    });
+  // Immediately interrupt any ongoing JARVIS speech.
+  if (window.JarvisTts && window.JarvisTts.speaking) {
+    window.JarvisTts.stop();
+  }
+
+  setState(STATES.LISTENING);
+  els.waveform.classList.add("is-active");
+  setTranscript("Yes?", true);
+});
 
     window.JarvisVoice.on("result", ({ interim, final, isFinal }) => {
       const shown = final || interim;
