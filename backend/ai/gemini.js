@@ -1,7 +1,8 @@
 const { FUNCTION_DECLARATIONS, callTool } = require("../tools");
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY;
+const NVIDIA_MODEL =
+  process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 const MAX_HISTORY_MESSAGES = 16;
 const MAX_TOOL_ROUNDS = 4;
@@ -16,65 +17,102 @@ For weather and current time, use the available tools instead of guessing.
 Never invent tool results.
 `;
 
-function toContents(history) {
-  return history
-    .slice(-MAX_HISTORY_MESSAGES)
-    .map((m) => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.text }],
-    }));
-}
-
-function toGeminiTools() {
+function toMessages(history, message) {
   return [
     {
-      functionDeclarations: FUNCTION_DECLARATIONS.map((fn) => ({
-        name: fn.name,
-        description: fn.description || "",
-        parameters: fn.parameters || {
-          type: "OBJECT",
-          properties: {},
-        },
-      })),
+      role: "system",
+      content: SYSTEM_INSTRUCTION,
+    },
+
+    ...history.slice(-MAX_HISTORY_MESSAGES).map((m) => ({
+      role: m.role === "assistant" ? "assistant" : "user",
+      content: m.text,
+    })),
+
+    {
+      role: "user",
+      content: message,
     },
   ];
 }
 
-async function callGemini(contents) {
-  if (!GEMINI_API_KEY) {
-    const err = new Error("GEMINI_API_KEY is not configured.");
+function normalizeSchema(schema) {
+  if (!schema || typeof schema !== "object") {
+    return {
+      type: "object",
+      properties: {},
+    };
+  }
+
+  const result = { ...schema };
+
+  if (typeof result.type === "string") {
+    result.type = result.type.toLowerCase();
+  }
+
+  if (result.properties && typeof result.properties === "object") {
+    result.properties = Object.fromEntries(
+      Object.entries(result.properties).map(([key, value]) => [
+        key,
+        normalizeSchema(value),
+      ])
+    );
+  }
+
+  if (result.items) {
+    result.items = normalizeSchema(result.items);
+  }
+
+  return result;
+}
+
+function toNvidiaTools() {
+  return FUNCTION_DECLARATIONS.map((fn) => ({
+    type: "function",
+    function: {
+      name: fn.name,
+      description: fn.description || "",
+      parameters: normalizeSchema(
+        fn.parameters || {
+          type: "object",
+          properties: {},
+        }
+      ),
+    },
+  }));
+}
+
+async function callNvidia(messages) {
+  if (!NVIDIA_API_KEY) {
+    const err = new Error("NVIDIA_API_KEY is not configured.");
     err.code = "NOT_CONFIGURED";
     throw err;
   }
 
-  const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/` +
-    `${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: SYSTEM_INSTRUCTION }],
+  const res = await fetch(
+    "https://integrate.api.nvidia.com/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${NVIDIA_API_KEY}`,
       },
-      contents,
-      tools: toGeminiTools(),
-      generationConfig: {
+      body: JSON.stringify({
+        model: NVIDIA_MODEL,
+        messages,
+        tools: toNvidiaTools(),
         temperature: 0.7,
-        maxOutputTokens: 1024,
-      },
-    }),
-  });
+        max_tokens: 1024,
+      }),
+    }
+  );
 
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
     const message =
       data?.error?.message ||
-      `Gemini request failed (${res.status}).`;
+      `NVIDIA request failed (${res.status}).`;
 
     const err = new Error(message);
     err.status = res.status;
@@ -85,40 +123,23 @@ async function callGemini(contents) {
 }
 
 async function getGeminiReply(message, history = []) {
-  const contents = [
-    ...toContents(history),
-    {
-      role: "user",
-      parts: [{ text: message }],
-    },
-  ];
-
+  const messages = toMessages(history, message);
   const toolsUsed = [];
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const data = await callGemini(contents);
+    const data = await callNvidia(messages);
 
-    const candidate = data?.candidates?.[0];
-    const modelContent = candidate?.content;
+    const assistantMessage = data?.choices?.[0]?.message;
 
-    if (!modelContent) {
+    if (!assistantMessage) {
       break;
     }
 
-    const parts = modelContent.parts || [];
-
-    // Check whether Gemini requested a tool
-    const functionCalls = parts.filter(
-      (part) => part.functionCall
-    );
+    const toolCalls = assistantMessage.tool_calls || [];
 
     // Normal AI response
-    if (functionCalls.length === 0) {
-      const text = parts
-        .filter((part) => part.text)
-        .map((part) => part.text)
-        .join("")
-        .trim();
+    if (toolCalls.length === 0) {
+      const text = assistantMessage.content?.trim();
 
       if (text) {
         return {
@@ -130,16 +151,22 @@ async function getGeminiReply(message, history = []) {
       break;
     }
 
-    // Add Gemini's tool-call response to conversation
-    contents.push(modelContent);
+    // Add NVIDIA's tool-call message
+    messages.push(assistantMessage);
 
-    const functionResponses = [];
+    for (const toolCall of toolCalls) {
+      const name = toolCall.function?.name;
+      let args = {};
 
-    for (const part of functionCalls) {
-      const functionCall = part.functionCall;
+      try {
+        args = JSON.parse(toolCall.function?.arguments || "{}");
+      } catch {
+        args = {};
+      }
 
-      const name = functionCall.name;
-      const args = functionCall.args || {};
+      if (!name) {
+        continue;
+      }
 
       const toolResponse = await callTool(name, args);
 
@@ -149,19 +176,12 @@ async function getGeminiReply(message, history = []) {
         ...toolResponse,
       });
 
-      functionResponses.push({
-        functionResponse: {
-          name,
-          response: toolResponse,
-        },
+      messages.push({
+        role: "tool",
+        tool_call_id: toolCall.id,
+        content: JSON.stringify(toolResponse),
       });
     }
-
-    // Send tool results back to Gemini
-    contents.push({
-      role: "user",
-      parts: functionResponses,
-    });
   }
 
   return {
