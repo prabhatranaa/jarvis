@@ -344,9 +344,6 @@
     if (window.JarvisTts) window.JarvisTts.setEnabled(voiceOutputEnabled);
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Text composer                                                     */
-  /* ---------------------------------------------------------------- */
 
   function onComposerSubmit(e) {
     e.preventDefault();
@@ -357,9 +354,6 @@
     handleUserMessage(value, "text");
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Exchange loop                                                     */
-  /* ---------------------------------------------------------------- */
 
   async function handleUserMessage(message, source) {
     if (isProcessing) return;
