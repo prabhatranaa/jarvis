@@ -1,11 +1,3 @@
-/**
- * env.js
- * Minimal, dependency-free .env loader. Reads backend/../.env (project
- * root) if it exists and populates process.env for any key not already
- * set (real environment variables always win). No third-party package
- * required, so `npm install` is optional for running the backend.
- */
-
 const fs = require("fs");
 const path = require("path");
 

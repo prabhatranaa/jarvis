@@ -1,11 +1,3 @@
-/**
- * three-scene.js
- * Renders the animated 3D AI core: an icosahedral core, orbiting ring
- * lattices, and an ambient particle field. Exposes a small public API
- * (window.JarvisScene) so app.js can drive color/intensity by state
- * without knowing anything about Three.js internals.
- */
-
 (function () {
   const STATE_COLORS = {
     standby: 0x49d8e6,
@@ -44,7 +36,6 @@
 
     currentColor = new THREE.Color(STATE_COLORS.standby);
 
-    // Ambient + point light for subtle shading on the core
     scene.add(new THREE.AmbientLight(0x334455, 1.1));
     const point = new THREE.PointLight(0x49d8e6, 1.4, 20);
     point.position.set(3, 2, 4);
@@ -150,7 +141,6 @@
     const t = clock.getElapsedTime();
     const dt = clock.getDelta();
 
-    // ease energy & color toward targets
     energy += (targetEnergy - energy) * Math.min(1, dt * 3);
     currentColor.lerp(targetColor, Math.min(1, dt * 3));
 
@@ -172,7 +162,6 @@
 
     particles.rotation.y += dt * (0.01 + energy * 0.04);
 
-    // subtle camera drift toward pointer
     camera.position.x += (mouse.x * 0.6 - camera.position.x) * 0.03;
     camera.position.y += (-mouse.y * 0.4 - camera.position.y) * 0.03;
     camera.lookAt(0, 0, 0);
@@ -190,9 +179,6 @@
   }
 
   function setVoiceLevel(level) {
-    // level: 0..1 real (or approximated) playback/microphone amplitude,
-    // layered on top of the current state's base energy so the core
-    // visibly reacts to actual sound rather than a generic loop.
     voiceLevel = Math.max(0, Math.min(1, level));
     targetEnergy = Math.max(baseEnergy, baseEnergy * 0.5 + voiceLevel * 0.9);
     if (rings.length) {

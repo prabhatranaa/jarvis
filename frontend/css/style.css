@@ -1,11 +1,3 @@
-/* ==========================================================================
-   JARVIS — Design Tokens
-   Color:  #05070a base / #0b0f14 panel / #e8eef2 ink / #7c8a97 ink-dim
-           #49d8e6 cyan (primary / listening) / #f2a33d amber (thinking)
-           #8b7bff violet (executing) / #5be089 green (ok) / #ef5b5b red (alert)
-   Type:   "Space Grotesk" — display & body / "IBM Plex Mono" — HUD data & labels
-   ========================================================================== */
-
 :root {
   --bg: #05070a;
   --bg-panel: #0a0e13;
@@ -63,8 +55,6 @@ button {
   cursor: pointer;
 }
 
-/* ---------- background layers ---------- */
-
 .bg-grid {
   position: fixed;
   inset: 0;
@@ -95,8 +85,6 @@ button {
   display: block;
 }
 
-/* ---------- app shell ---------- */
-
 .app {
   position: relative;
   z-index: 2;
@@ -109,8 +97,6 @@ button {
     "rail-l stage rail-r"
     "composer composer composer";
 }
-
-/* ---------- top bar ---------- */
 
 .topbar {
   grid-area: top;
@@ -175,8 +161,6 @@ button {
 .systems-toggle svg { transition: transform 0.25s var(--ease); }
 .systems-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-/* ---------- rails ---------- */
-
 .rail {
   padding: 26px 20px;
   display: flex;
@@ -232,8 +216,6 @@ button {
   .rail { display: none; }
   .app { grid-template-columns: 0 1fr 0; }
 }
-
-/* ---------- center stage ---------- */
 
 .stage {
   grid-area: stage;
@@ -364,8 +346,6 @@ button {
   50% { height: 24px; }
 }
 
-/* ---------- log ---------- */
-
 .log {
   position: absolute;
   left: 50%;
@@ -411,8 +391,6 @@ button {
 
 .log-entry.assistant { color: var(--ink); align-self: flex-start; border-color: rgba(73,216,230,0.2); }
 .log-entry.assistant .who { color: var(--cyan); }
-
-/* ---------- composer ---------- */
 
 .composer {
   grid-area: composer;
@@ -514,8 +492,6 @@ button {
 .send-btn:hover { background: var(--cyan); color: var(--bg); }
 .send-btn:active { transform: scale(0.92); }
 .send-btn:disabled { opacity: 0.4; pointer-events: none; }
-
-/* ---------- systems panel ---------- */
 
 .systems-panel {
   position: fixed;
@@ -621,8 +597,6 @@ button {
   line-height: 1.5;
 }
 
-/* ---------- responsive ---------- */
-
 @media (max-width: 640px) {
   .topbar { padding: 0 14px; }
   .brand-name { font-size: 13px; }
@@ -631,7 +605,7 @@ button {
   .core-wrap { width: 62vw; height: 62vw; }
   .log { bottom: 118px; width: 92vw; max-height: 26vh; }
   .composer { padding: 12px 14px 18px; gap: 8px; }
-  .composer-input { font-size: 16px; } /* avoid iOS zoom */
+  .composer-input { font-size: 16px; }
 }
 
 @media (max-width: 400px) {
@@ -640,7 +614,6 @@ button {
   .composer { gap: 6px; }
 }
 
-/* ---------- JARVIS conversation sidebar ---------- */
 .chat-toggle {
   width: 30px;
   height: 30px;
@@ -693,7 +666,6 @@ button {
 .chat-backdrop { position:fixed; inset:0; z-index:25; background:rgba(0,0,0,.45); backdrop-filter:blur(2px); }
 .chat-backdrop[hidden] { display:none; }
 
-/* Project cards are interactive buttons rather than dead anchors. */
 .system-card { width:100%; text-align:left; font-family:inherit; background:transparent; cursor:pointer; }
 .project-detail-overlay { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(3,5,8,.72); backdrop-filter:blur(6px); }
 .project-detail { position:relative; width:min(520px, 92vw); padding:26px; background:var(--bg-panel); border:1px solid rgba(73,216,230,.25); box-shadow:0 24px 90px rgba(0,0,0,.5); }

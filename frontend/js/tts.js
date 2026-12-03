@@ -1,22 +1,3 @@
-/**
- * tts.js
- * ----------------------------------------------------------------------
- * Speech OUTPUT for JARVIS. Tries the real backend /api/tts route
- * (ElevenLabs) first; if that isn't configured or fails, falls back to
- * the browser's built-in speechSynthesis so the app never goes silent
- * or crashes. Never puts an API key in this file — audio comes back
- * from our own backend, already synthesized.
- *
- * Whichever path is used, this module analyses real playback amplitude
- * via the Web Audio API (AnalyserNode) and reports it through the
- * "level" event so three-scene.js can drive the 3D core off actual
- * audio rather than a fake/random animation. For the browser-TTS
- * fallback there is no accessible audio stream to analyse (browsers do
- * not expose one), so a gentle synthetic envelope is used instead —
- * documented here rather than pretended to be real analysis.
- * ----------------------------------------------------------------------
- */
-
 (function () {
   let enabled = true;
   let audioCtx = null;
@@ -74,25 +55,16 @@
   }
 function cleanTextForSpeech(text) {
   return String(text || "")
-    // Markdown bold / italic
     .replace(/\*\*\*(.*?)\*\*\*/g, "$1")
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/\*(.*?)\*/g, "$1")
-    // Markdown headings
     .replace(/^#{1,6}\s*/gm, "")
-    // Markdown bullets
     .replace(/^\s*[-*+]\s+/gm, "")
-    // Markdown code
     .replace(/`([^`]+)`/g, "$1")
-    // Markdown links: [text](url) -> text
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    // Em dash / en dash -> natural pause
     .replace(/[—–]/g, ", ")
-    // Remove remaining decorative symbols
     .replace(/[*_~]/g, "")
-    // Remove emojis
 .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, "")
-    // Clean repeated punctuation/spaces
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -230,6 +202,7 @@ function cleanTextForSpeech(text) {
 
   window.JarvisTts = {
     speak,
+    playAudio: speak,
     stop,
     replay,
     setEnabled,

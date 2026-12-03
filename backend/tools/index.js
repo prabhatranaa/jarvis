@@ -1,19 +1,7 @@
-/**
- * tools/index.js
- * Central registry of tools JARVIS can call. Each tool has a Gemini
- * "function declaration" (schema the model sees) and a real
- * implementation. server/ai never fakes a tool result: if a tool
- * isn't configured or its call fails, the error message is passed
- * back to the model (and ultimately the user) verbatim-ish, instead of
- * inventing an answer.
- */
-
 const { getWeather } = require("./weather");
 const { getCurrentTime } = require("./time");
 const { runN8nWorkflow } = require("./n8n");
 
-// Schema exposed to Gemini so it can decide when to call a tool.
-// https://ai.google.dev/gemini-api/docs/function-calling
 const FUNCTION_DECLARATIONS = [
   {
     name: "get_weather",

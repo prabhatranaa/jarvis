@@ -1,20 +1,11 @@
-/**
- * routes/chat.js
- * POST /api/chat  { message: string, history: [{role, text}] }
- * -> { reply: string, toolsUsed?: [...] }
- *
- * Never throws a raw 500 with a stack trace to the client; always
- * responds with a clear, non-secret-leaking JSON error the frontend
- * can display.
- */
-
 const { getGeminiReply } = require("../ai/gemini");
 
 async function handleChat(req, res, body) {
   let parsed;
   try {
     parsed = JSON.parse(body || "{}");
-  } catch {
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
     return sendJson(res, 400, { error: "Malformed JSON body." });
   }
 
@@ -33,12 +24,12 @@ async function handleChat(req, res, body) {
     if (err.code === "NOT_CONFIGURED") {
       return sendJson(res, 200, {
         reply:
-          "My reasoning engine isn't configured yet — add GEMINI_API_KEY to the server's .env file to enable real responses.",
+          "My reasoning engine isn't configured yet — add NVIDIA_API_KEY to the server's .env file to enable real responses.",
         configured: false,
       });
     }
-    console.error("[chat] Gemini error:", err.message);
-    return sendJson(res, 502, {
+    console.error("[chat] AI provider error:", err.message);
+    return sendJson(res, 500, {
       error: "I couldn't reach the AI backend just now. Please try again in a moment.",
     });
   }

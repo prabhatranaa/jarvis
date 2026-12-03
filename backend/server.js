@@ -118,6 +118,7 @@ const server = http.createServer(async (req, res) => {
       const status = {
         ok: true,
         gemini: Boolean(process.env.GEMINI_API_KEY),
+        nvidia: Boolean(process.env.NVIDIA_API_KEY),
         elevenlabs: Boolean(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID),
         n8n: Boolean(process.env.N8N_WEBHOOK_URL),
       };
@@ -155,7 +156,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`\nJARVIS backend running on port ${PORT}`);
-  console.log(`  Gemini configured:     ${Boolean(process.env.GEMINI_API_KEY)}`);
+  console.log(`  NVIDIA AI configured:  ${Boolean(process.env.NVIDIA_API_KEY)}`);
   console.log(`  ElevenLabs configured: ${Boolean(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID)}`);
   console.log(`  n8n configured:        ${Boolean(process.env.N8N_WEBHOOK_URL)}\n`);
 });

@@ -40,7 +40,7 @@
   let sessionStart = Date.now();
   let voiceOutputEnabled = true;
   let hasRequestedMicPermission = false;
-  let isProcessing = false; // guards against duplicate submissions
+  let isProcessing = false;
 
   const PROJECTS = [
     {
@@ -122,10 +122,6 @@
     wireTtsEvents();
     setTranscript('Say "Jarvis" or type a command below.');
 
-    // Best-effort: try to enter wake-word standby immediately. Many
-    // browsers require a user gesture before granting microphone
-    // access, so this silently no-ops (falling back to the mic button)
-    // until the person interacts once.
     tryEnableStandby({ silent: true });
   }
 
@@ -182,18 +178,12 @@
     els.chatSearch.addEventListener("input", () => loadConversationList(els.chatSearch.value));
     els.closeSystems.addEventListener("click", () => toggleSystems(false));
     els.systemsPanel.addEventListener("click", (e) => {
-      // Only close when the click lands on the overlay itself, not
-      // when it bubbles up from the panel content inside it.
       if (e.target === els.systemsPanel) toggleSystems(false);
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !els.systemsPanel.hidden) toggleSystems(false);
     });
   }
-
-  /* ---------------------------------------------------------------- */
-  /* State machine                                                     */
-  /* ---------------------------------------------------------------- */
 
   function setState(state) {
     currentState = state;
@@ -224,17 +214,11 @@
     document.documentElement.style.setProperty("--state-soft", value);
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Voice input (wake word + push-to-talk)                            */
-  /* ---------------------------------------------------------------- */
-
   function tryEnableStandby({ silent } = {}) {
     if (!window.JarvisVoice || !window.JarvisVoice.isRecognitionSupported) return;
     if (silent) {
-      // Suppress the permission-denied message on this best-effort,
-      // no-user-gesture attempt; the mic button remains the fallback.
       const suppressOnce = ({ fatal }) => {
-        if (fatal) { /* swallow silently on the auto attempt */ }
+        if (fatal) console.debug("[JARVIS] Standby needs microphone permission.");
       };
       window.JarvisVoice.on("error", suppressOnce);
     }
@@ -257,15 +241,14 @@
     });
 
     window.JarvisVoice.on("wake", () => {
-  // Immediately interrupt any ongoing JARVIS speech.
-  if (window.JarvisTts && window.JarvisTts.speaking) {
-    window.JarvisTts.stop();
-  }
+      if (window.JarvisTts && window.JarvisTts.speaking) {
+        window.JarvisTts.stop();
+      }
 
-  setState(STATES.LISTENING);
-  els.waveform.classList.add("is-active");
-  setTranscript("Yes?", true);
-});
+      setState(STATES.LISTENING);
+      els.waveform.classList.add("is-active");
+      setTranscript("Yes?", true);
+    });
 
     window.JarvisVoice.on("result", ({ interim, final, isFinal }) => {
       const shown = final || interim;
@@ -280,7 +263,7 @@
       els.waveform.classList.remove("is-active");
       if (message) {
         setState(STATES.ERROR);
-   setTranscript("", false);
+        setTranscript("", false);
       }
       if (fatal) {
         els.micBtn.classList.add("is-disabled");
@@ -291,8 +274,6 @@
     window.JarvisVoice.on("end", ({ mode }) => {
       els.micBtn.setAttribute("aria-pressed", "false");
       els.waveform.classList.remove("is-active");
-      // After a manual push-to-talk capture completes, quietly return to
-      // wake-word standby so the person doesn't need to click again.
       if (mode === "command" && hasRequestedMicPermission && currentState !== STATES.ERROR) {
         setTimeout(() => tryEnableStandby(), 400);
       }
@@ -312,13 +293,13 @@
     if (!window.JarvisTts) return;
 
     window.JarvisTts.on("start", () => {
-  if (window.JarvisVoice) {
-    window.JarvisVoice.disableWakeWordStandby();
-  }
+      if (window.JarvisVoice) {
+        window.JarvisVoice.disableWakeWordStandby();
+      }
 
-  setState(STATES.SPEAKING);
-  els.stopSpeakBtn.hidden = false;
-});
+      setState(STATES.SPEAKING);
+      els.stopSpeakBtn.hidden = false;
+    });
 
     window.JarvisTts.on("level", (level) => {
       if (window.JarvisScene) window.JarvisScene.setVoiceLevel(level);
@@ -327,8 +308,6 @@
     window.JarvisTts.on("end", () => {
       els.stopSpeakBtn.hidden = true;
       if (currentState === STATES.SPEAKING) setState(STATES.STANDBY);
-      // Resume wake-word standby now that JARVIS is done talking, so it
-      // doesn't pick up its own voice mid-response.
       if (hasRequestedMicPermission) tryEnableStandby();
     });
 
@@ -347,7 +326,7 @@
 
   function onComposerSubmit(e) {
     e.preventDefault();
-    if (isProcessing) return; // guard against duplicate submissions
+    if (isProcessing) return;
     const value = els.textInput.value.trim();
     if (!value) return;
     els.textInput.value = "";
@@ -360,8 +339,6 @@
     isProcessing = true;
     els.composerForm.querySelector(".send-btn").disabled = true;
 
-    // While a wake-word/command capture is briefly active, pause standby
-    // so JARVIS doesn't try to listen to itself think.
     if (window.JarvisVoice) window.JarvisVoice.disableWakeWordStandby();
 
     appendLog("user", message);
@@ -372,12 +349,10 @@
     setState(STATES.THINKING);
 
     const start = performance.now();
-    const { reply, toolsUsed, failed } = await window.sendToAI(message, history);
+    const { reply, toolsUsed, failed } = await window.sendMessage(message, history);
     const elapsed = Math.round(performance.now() - start);
     els.latencyValue.textContent = `${elapsed}ms`;
 
-    // If a real tool actually ran (weather, time, n8n), reflect that
-    // honestly in the UI for a beat before the spoken response.
     if (!failed && toolsUsed && toolsUsed.length) {
       setState(STATES.EXECUTING);
       await wait(280);
@@ -386,7 +361,7 @@
     history.push({ role: "assistant", text: reply, timestamp: Date.now() });
     await saveActiveConversation();
     appendLog("assistant", reply);
-setTranscript("", false);
+    setTranscript("", false);
 
     isProcessing = false;
     els.composerForm.querySelector(".send-btn").disabled = false;
@@ -398,7 +373,7 @@ setTranscript("", false);
     }
 
     if (voiceOutputEnabled && window.JarvisTts) {
-      window.JarvisTts.speak(reply); // wireTtsEvents drives SPEAKING -> STANDBY
+      window.JarvisTts.playAudio(reply);
     } else {
       setState(STATES.STANDBY);
       if (hasRequestedMicPermission) tryEnableStandby();
@@ -408,10 +383,6 @@ setTranscript("", false);
   function wait(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
-
-  /* ---------------------------------------------------------------- */
-  /* DOM helpers                                                       */
-  /* ---------------------------------------------------------------- */
 
   function setTranscript(text, live) {
     els.transcript.textContent = text;
@@ -431,7 +402,6 @@ setTranscript("", false);
     els.log.appendChild(entry);
     els.log.scrollTop = els.log.scrollHeight;
 
-    // keep the log from growing unbounded
     while (els.log.children.length > 30) {
       els.log.removeChild(els.log.firstChild);
     }
@@ -445,10 +415,6 @@ setTranscript("", false);
       els.waveform.appendChild(bar);
     }
   }
-
-  /* ---------------------------------------------------------------- */
-  /* HUD chrome: clock, uptime, metrics, systems panel                 */
-  /* ---------------------------------------------------------------- */
 
   function startClock() {
     function tick() {
@@ -473,7 +439,6 @@ setTranscript("", false);
   }
 
   function animateMetrics() {
-    // Gentle, believable drift on the HUD meters — cosmetic telemetry.
     setInterval(() => {
       const core = 68 + Math.round(Math.random() * 10);
       const signal = 86 + Math.round(Math.random() * 12);
@@ -542,10 +507,6 @@ setTranscript("", false);
   function escapeHtml(value) {
     return String(value).replace(/[&<>'"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
   }
-
-  /* ---------------------------------------------------------------- */
-  /* Persistent ChatGPT-style local history                            */
-  /* ---------------------------------------------------------------- */
 
   const CHAT_DB = "jarvis-chat-db";
   const CHAT_STORE = "conversations";

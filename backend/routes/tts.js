@@ -1,19 +1,11 @@
-/**
- * routes/tts.js
- * POST /api/tts  { text: string }
- * -> audio/mpeg stream on success
- * -> 501 JSON { error, configured: false } if ElevenLabs isn't set up,
- *    so the frontend can fall back to browser speech synthesis instead
- *    of crashing or faking audio.
- */
-
 const MAX_TTS_CHARS = 2000;
 
 async function handleTts(req, res, body) {
   let parsed;
   try {
     parsed = JSON.parse(body || "{}");
-  } catch {
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
     return sendJson(res, 400, { error: "Malformed JSON body." });
   }
 
@@ -49,7 +41,7 @@ async function handleTts(req, res, body) {
     if (!upstream.ok || !upstream.body) {
       const errText = await upstream.text().catch(() => "");
       console.error("[tts] ElevenLabs error:", upstream.status, errText.slice(0, 300));
-      return sendJson(res, 502, {
+      return sendJson(res, 500, {
         error: "The voice service failed to generate audio. Falling back to browser speech synthesis.",
         configured: true,
       });
@@ -64,7 +56,7 @@ async function handleTts(req, res, body) {
     }
     res.end();
   } catch (err) {
-    console.error("[tts] Unexpected error:", err.message);
+    console.error("[tts] Synthesis error:", err.message);
     if (!res.headersSent) {
       sendJson(res, 502, { error: "Voice synthesis failed unexpectedly.", configured: true });
     } else {

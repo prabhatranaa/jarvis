@@ -89,25 +89,38 @@ async function callNvidia(messages) {
     throw err;
   }
 
-  const res = await fetch(
-    "https://integrate.api.nvidia.com/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${NVIDIA_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: NVIDIA_MODEL,
-        messages,
-        tools: toNvidiaTools(),
-        temperature: 0.7,
-        max_tokens: 1024,
-      }),
-    }
-  );
+  let res;
+  try {
+    res = await fetch(
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${NVIDIA_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: NVIDIA_MODEL,
+          messages,
+          tools: toNvidiaTools(),
+          temperature: 0.7,
+          max_tokens: 1024,
+        }),
+      }
+    );
+  } catch (err) {
+    throw new Error(`AI provider is unreachable: ${err.message}`);
+  }
 
-  const data = await res.json().catch(() => null);
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      throw new Error("AI provider returned an invalid response.");
+    }
+    throw err;
+  }
 
   if (!res.ok) {
     const message =
@@ -137,7 +150,6 @@ async function getGeminiReply(message, history = []) {
 
     const toolCalls = assistantMessage.tool_calls || [];
 
-    // Normal AI response
     if (toolCalls.length === 0) {
       const text = assistantMessage.content?.trim();
 
@@ -151,7 +163,6 @@ async function getGeminiReply(message, history = []) {
       break;
     }
 
-    // Add NVIDIA's tool-call message
     messages.push(assistantMessage);
 
     for (const toolCall of toolCalls) {
