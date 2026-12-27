@@ -6,6 +6,12 @@
 # Dependencies (none required to run, but ignore if you add any)
 node_modules/
 
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
 # OS / editor cruft
 .DS_Store
 Thumbs.db

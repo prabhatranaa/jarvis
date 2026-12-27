@@ -99,6 +99,11 @@ Chat conversations are stored locally in the browser with IndexedDB.
 
 The server also serves the frontend files, so both parts run on the same local address.
 
+### Python FastAPI backend
+
+See [backend-py/README.md](backend-py/README.md) for API, configuration, local
+run, and Docker instructions.
+
 ## Project Structure
 
 ```text
@@ -113,6 +118,12 @@ jarvis/
 │   ├── routes/
 │   ├── tools/
 │   └── server.js
+├── backend-py/
+│   ├── Dockerfile
+│   ├── chat_service.py
+│   ├── main.py
+│   ├── requirements.txt
+│   └── settings.py
 ├── .env.example
 ├── package.json
 └── README.md
