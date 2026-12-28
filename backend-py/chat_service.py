@@ -88,30 +88,34 @@ async def _call_gemini(prompt: str) -> str:
 async def generate_reply(prompt: str) -> tuple[str, str, float]:
     started = time.perf_counter()
 
+    # 1. Pehle Gemini try karo (fast, ~0.7s)
+    try:
+        reply = await _call_gemini(prompt)
+        latency_ms = (time.perf_counter() - started) * 1000.0
+        return reply, "gemini", latency_ms
+    except Exception as exc:
+        logger.warning("Gemini request failed; falling back to NVIDIA: %s", exc)
+
+    # 2. Gemini fail ho tabhi NVIDIA fallback try karo
     try:
         reply = await _call_nvidia(prompt)
         provider = "nvidia"
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
-        if status == 429 or status >= 500:
-            logger.warning(
-                "NVIDIA request failed with HTTP %s; falling back to Gemini",
-                status,
-            )
-            return await _generate_gemini_or_error(prompt, started)
         logger.warning("NVIDIA request failed with HTTP %s", status)
-        reply = f"NVIDIA rejected the request with HTTP {status}."
-        provider = "nvidia"
+        reply = f"Both Gemini and NVIDIA failed (NVIDIA HTTP {status})."
+        provider = "none"
     except (httpx.TimeoutException, httpx.RequestError) as exc:
-        logger.warning("NVIDIA request error; falling back to Gemini: %s", exc)
-        return await _generate_gemini_or_error(prompt, started)
+        logger.warning("NVIDIA fallback error: %s", exc)
+        reply = "AI providers are temporarily unavailable. Please try again."
+        provider = "none"
     except Exception as exc:
-        logger.warning("NVIDIA unavailable; falling back to Gemini: %s", exc)
-        return await _generate_gemini_or_error(prompt, started)
+        logger.warning("NVIDIA fallback unavailable: %s", exc)
+        reply = "AI providers are temporarily unavailable. Please try again."
+        provider = "none"
 
     latency_ms = (time.perf_counter() - started) * 1000.0
     return reply, provider, latency_ms
-
 
 async def _generate_gemini_or_error(
     prompt: str,
