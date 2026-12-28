@@ -1,6 +1,7 @@
 # Python Backend
 
-FastAPI service with `GET /health` and an NVIDIA-backed `POST /chat` endpoint.
+FastAPI service with `GET /health`, a NVIDIA/Gemini `POST /chat` endpoint,
+PDF indexing, and grounded PDF questions.
 Chat requests accept a `message` string up to 2,000 characters.
 
 ## Configuration

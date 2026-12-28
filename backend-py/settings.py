@@ -4,18 +4,21 @@ from typing import Optional
 
 from dotenv import dotenv_values
 
-
 ROOT_ENV_FILE: Path = Path(__file__).resolve().parent.parent / ".env"
 _env_values: dict[str, Optional[str]] = dotenv_values(ROOT_ENV_FILE)
 
-GEMINI_API_KEY: Optional[str] = _env_values.get("GEMINI_API_KEY")
-NVIDIA_API_KEY: Optional[str] = _env_values.get("NVIDIA_API_KEY")
-NVIDIA_MODEL: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
-ALLOWED_ORIGIN: str = (
-    os.getenv("ALLOWED_ORIGIN")
-    or _env_values.get("ALLOWED_ORIGIN")
-    or "http://localhost:3000"
-).strip()
 
-if ALLOWED_ORIGIN == "*":
-    raise ValueError("ALLOWED_ORIGIN must be a specific origin, not '*'.")
+def _env(name: str, default: str = "") -> str:
+    value = os.getenv(name)
+    if value is None:
+        value = _env_values.get(name)
+    return str(value).strip() if value is not None else default
+
+
+NVIDIA_API_KEY: str = _env("NVIDIA_API_KEY")
+NVIDIA_MODEL: str = _env(
+    "NVIDIA_MODEL",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+)
+GEMINI_API_KEY: str = _env("GEMINI_API_KEY")
+GEMINI_MODEL: str = _env("GEMINI_MODEL", "gemini-2.0-flash")

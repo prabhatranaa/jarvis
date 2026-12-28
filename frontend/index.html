@@ -133,6 +133,27 @@
         </svg>
       </button>
 
+      <div class="pdf-controls">
+        <label class="pdf-upload-btn" for="pdfFile" title="Upload PDF">
+          <span aria-hidden="true">PDF</span>
+          <input
+            type="file"
+            id="pdfFile"
+            accept=".pdf"
+            aria-label="Upload PDF"
+          />
+        </label>
+        <button
+          type="button"
+          class="pdf-status"
+          id="pdfStatus"
+          aria-pressed="false"
+          title="Upload a PDF or toggle PDF questions"
+        >
+          No PDF
+        </button>
+      </div>
+
       <form class="composer-form" id="composerForm" autocomplete="off">
         <input
           type="text"

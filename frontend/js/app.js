@@ -158,6 +158,8 @@
     els.chatHistory = document.getElementById("chatHistory");
     els.stopSpeakBtn = document.getElementById("stopSpeakBtn");
     els.replayBtn = document.getElementById("replayBtn");
+    els.pdfFile = document.getElementById("pdfFile");
+    els.pdfStatus = document.getElementById("pdfStatus");
   }
 
   function bindEvents() {
@@ -169,6 +171,8 @@
     els.replayBtn.addEventListener("click", () => {
       if (window.JarvisTts) window.JarvisTts.replay();
     });
+    els.pdfFile.addEventListener("change", onPdfSelected);
+    els.pdfStatus.addEventListener("click", onPdfStatusClick);
     els.composerForm.addEventListener("submit", onComposerSubmit);
     els.systemsToggle.addEventListener("click", () => toggleSystems(true));
     els.chatToggle.addEventListener("click", () => toggleChatSidebar(true));
@@ -323,6 +327,44 @@
     if (window.JarvisTts) window.JarvisTts.setEnabled(voiceOutputEnabled);
   }
 
+  async function onPdfSelected(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    els.pdfStatus.textContent = "Uploading...";
+    els.pdfStatus.disabled = true;
+    const result = await window.uploadPdf(file);
+    els.pdfStatus.disabled = false;
+
+    if (result.failed) {
+      els.pdfStatus.textContent = "PDF failed";
+      els.pdfStatus.setAttribute("aria-pressed", "false");
+      setTranscript(result.status || "Could not upload PDF.", false);
+      return;
+    }
+
+    els.pdfStatus.textContent = window.JARVIS_PDF_FILENAME || file.name;
+    els.pdfStatus.setAttribute("aria-pressed", "true");
+    els.pdfStatus.title = "PDF mode active — click to turn off";
+    setTranscript(
+      `PDF indexed: ${result.pages_indexed} page${result.pages_indexed === 1 ? "" : "s"}, ${result.chunks_created} chunks.`,
+      false,
+    );
+  }
+
+  function onPdfStatusClick() {
+    if (!window.JARVIS_PDF_FILENAME) return;
+    const active = window.JARVIS_PDF_ACTIVE === true;
+    window.JARVIS_PDF_ACTIVE = !active;
+    els.pdfStatus.setAttribute("aria-pressed", String(!active));
+    els.pdfStatus.title = !active
+      ? "PDF mode active — click to turn off"
+      : "PDF mode paused — click to resume";
+    els.pdfStatus.textContent = !active
+      ? window.JARVIS_PDF_FILENAME
+      : `${window.JARVIS_PDF_FILENAME} (paused)`;
+  }
+
 
   function onComposerSubmit(e) {
     e.preventDefault();
@@ -349,8 +391,17 @@
     setState(STATES.THINKING);
 
     const start = performance.now();
-    const { reply, toolsUsed, failed } = await window.sendMessage(message, history);
-    const elapsed = Math.round(performance.now() - start);
+    const {
+      reply,
+      toolsUsed,
+      failed,
+      provider,
+      latencyMs,
+      sourcePages,
+    } = await window.sendMessage(message, history);
+    const elapsed = typeof latencyMs === "number"
+      ? Math.round(latencyMs)
+      : Math.round(performance.now() - start);
     els.latencyValue.textContent = `${elapsed}ms`;
 
     if (!failed && toolsUsed && toolsUsed.length) {
@@ -361,6 +412,9 @@
     history.push({ role: "assistant", text: reply, timestamp: Date.now() });
     await saveActiveConversation();
     appendLog("assistant", reply);
+    if (sourcePages && sourcePages.length) {
+      appendLog("assistant", `Sources: Page ${sourcePages.join(", ")}`);
+    }
     setTranscript("", false);
 
     isProcessing = false;

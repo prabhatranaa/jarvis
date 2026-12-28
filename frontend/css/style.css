@@ -462,6 +462,59 @@ button {
 
 .composer-form:focus-within { border-color: var(--cyan); }
 
+.pdf-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+}
+
+.pdf-upload-btn,
+.pdf-status {
+  height: 36px;
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  background: var(--bg-panel);
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.pdf-upload-btn {
+  width: 44px;
+  position: relative;
+}
+
+.pdf-upload-btn input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.pdf-status {
+  max-width: 140px;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-upload-btn:hover,
+.pdf-status:hover,
+.pdf-status[aria-pressed="true"] {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
 .composer-input {
   flex: 1;
   background: transparent;
